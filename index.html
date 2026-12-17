@@ -10,6 +10,7 @@
   <div id="map" tabindex="0">
     <div id="world">
       <svg id="grid" aria-hidden="true"></svg>
+      <svg id="zones" aria-hidden="true"></svg>
       <svg id="links" aria-hidden="true"></svg>
       <div id="nodes"></div>
     </div>
@@ -25,6 +26,10 @@
         <input id="q" type="search" placeholder="Buscar conta ou nº do castelo" aria-label="Buscar conta ou número do castelo" autocomplete="off" spellcheck="false">
         <span id="hits"></span>
       </label>
+      <div class="lang" role="group" aria-label="Idioma">
+        <button type="button" data-lang="pt">PT</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
       <button id="reload" type="button">Atualizar</button>
     </header>
 

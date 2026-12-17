@@ -8,9 +8,105 @@ const FACTION = {
   Karui: { color: "#3cbf6e", art: "/img/karui.png", stronghold: "Island Stronghold", face: "42% 18%" }
 };
 
+const I18N = {
+  pt: {
+    docTitle: "Castelos — Conquerors of Wraeclast",
+    title: "Castelos",
+    search: "Buscar conta ou nº do castelo",
+    searchLabel: "Buscar conta ou número do castelo",
+    refresh: "Atualizar",
+    zoomIn: "Aproximar",
+    zoomOut: "Afastar",
+    fit: "Ver mapa inteiro",
+    minimap: "Minimapa",
+    loading: "Carregando castelos…",
+    hint: "Arraste para mover · scroll para zoom",
+    block: "bloco",
+    castles: "castelos",
+    updated: "atualizado",
+    now: "agora",
+    league: "Cada castelo aumenta a raridade da facção e abre os Hunting Grounds. Facções menores recebem mais.",
+    border: "Fronteira do território",
+    frontLine: "Linha de frente",
+    castle: "Castelo",
+    close: "Fechar",
+    account: "Conta",
+    copy: "Copiar",
+    copied: "Copiado",
+    captured: "Capturado",
+    strength: "Força",
+    commanders: "Comandantes",
+    position: "Posição",
+    neighbors: "Vizinhos",
+    apiFail: "Não foi possível ler a API.",
+    apiFailMore: " Confira a conexão e recarregue.",
+    empty: "A API não retornou castelos.",
+    copyFail: "Não foi possível copiar.",
+    lang: "Idioma",
+    min1: "há 1 minuto",
+    minN: "há {n} minutos",
+    hour1: "há 1 hora",
+    hourN: "há {n} horas",
+    day1: "há 1 dia",
+    dayN: "há {n} dias",
+    locale: "pt-BR"
+  },
+  en: {
+    docTitle: "Castles — Conquerors of Wraeclast",
+    title: "Castles",
+    search: "Search account or castle number",
+    searchLabel: "Search account or castle number",
+    refresh: "Refresh",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+    fit: "Fit map",
+    minimap: "Minimap",
+    loading: "Loading castles…",
+    hint: "Drag to pan · scroll to zoom",
+    block: "block",
+    castles: "castles",
+    updated: "updated",
+    now: "just now",
+    league: "Each castle raises that faction's item rarity and opens the Hunting Grounds. Smaller factions gain more.",
+    border: "Territory border",
+    frontLine: "Front line",
+    castle: "Castle",
+    close: "Close",
+    account: "Account",
+    copy: "Copy",
+    copied: "Copied",
+    captured: "Captured",
+    strength: "Strength",
+    commanders: "Commanders",
+    position: "Position",
+    neighbors: "Neighbors",
+    apiFail: "Could not read the API.",
+    apiFailMore: " Check the connection and reload.",
+    empty: "The API returned no castles.",
+    copyFail: "Could not copy.",
+    lang: "Language",
+    min1: "1 minute ago",
+    minN: "{n} minutes ago",
+    hour1: "1 hour ago",
+    hourN: "{n} hours ago",
+    day1: "1 day ago",
+    dayN: "{n} days ago",
+    locale: "en-US"
+  }
+};
+
+let lang = localStorage.getItem("poe-lang") === "en" ? "en" : "pt";
+
+function t(key) {
+  return I18N[lang][key] || key;
+}
+
+const ZONE_SIDES = 28;
+
 const map = document.getElementById("map");
 const world = document.getElementById("world");
 const grid = document.getElementById("grid");
+const zones = document.getElementById("zones");
 const links = document.getElementById("links");
 const nodes = document.getElementById("nodes");
 const legend = document.getElementById("legend");
@@ -63,16 +159,23 @@ function colorOf(name) {
 function relTime(iso) {
   const diff = Math.max(0, Date.now() - new Date(iso).getTime());
   const min = Math.floor(diff / 60000);
-  if (min < 1) return "agora";
-  if (min < 60) return min === 1 ? "há 1 minuto" : "há " + min + " minutos";
+  if (min < 1) return t("now");
+  if (min < 60) return (min === 1 ? t("min1") : t("minN")).replace("{n}", min);
   const h = Math.floor(min / 60);
-  if (h < 24) return h === 1 ? "há 1 hora" : "há " + h + " horas";
+  if (h < 24) return (h === 1 ? t("hour1") : t("hourN")).replace("{n}", h);
   const d = Math.floor(h / 24);
-  return d === 1 ? "há 1 dia" : "há " + d + " dias";
+  return (d === 1 ? t("day1") : t("dayN")).replace("{n}", d);
 }
 
 function absTime(iso) {
-  return new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+  return new Date(iso).toLocaleString(t("locale"), { dateStyle: "short", timeStyle: "short" });
+}
+
+function onFront(c) {
+  return (c.adjacent_castle_indices || []).some((id) => {
+    const other = state.byIndex.get(id);
+    return other && other.faction !== c.faction && visibleFaction(other);
+  });
 }
 
 function pinSize(commanders) {
@@ -108,9 +211,9 @@ async function load(initial) {
     const json = await fetchData();
     ingest(json, initial);
   } catch (err) {
-    const msg = "Não foi possível ler a API.";
+    const msg = t("apiFail");
     if (state.castles.length) showToast(msg);
-    else statusEl.textContent = msg + " Confira a conexão e recarregue.";
+    else statusEl.textContent = msg + t("apiFailMore");
   } finally {
     document.getElementById("reload").disabled = false;
   }
@@ -122,7 +225,7 @@ function ingest(json, initial) {
   state.byIndex = new Map(list.map((c) => [c.index, c]));
   state.meta = json.meta || null;
   if (!list.length) {
-    statusEl.textContent = "A API não retornou castelos.";
+    statusEl.textContent = t("empty");
     return;
   }
   state.minX = Math.min(...list.map((c) => c.block_x));
@@ -182,8 +285,9 @@ function renderMap() {
     const size = pinSize(c.commanders);
     const strength = Math.round((c.relative_strength || 0) * 100);
     const info = factionOf(c.faction);
+    const front = shown && onFront(c);
     nodeHtml.push(
-      `<button type="button" class="castle${shown ? "" : " off"}${dim ? " dim" : ""}" data-index="${c.index}" data-faction="${esc(c.faction)}" style="left:${c.pos.x}px;top:${c.pos.y}px;--d:${size}px;--s:${strength};--art:url('${info.art}');--face:${info.face}" aria-label="Castelo ${c.index}, ${esc(c.faction)}, ${esc(c.account)}"><span class="id">${c.index}</span></button>`
+      `<button type="button" class="castle${shown ? "" : " off"}${dim ? " dim" : ""}${front ? " front" : ""}" data-index="${c.index}" data-faction="${esc(c.faction)}" style="left:${c.pos.x}px;top:${c.pos.y}px;--d:${size}px;--s:${strength};--art:url('${info.art}');--face:${info.face}" aria-label="${t("castle")} ${c.index}, ${esc(c.faction)}, ${esc(c.account)}"><span class="id">${c.index}</span></button>`
     );
   }
   nodes.innerHTML = nodeHtml.join("");
@@ -210,9 +314,118 @@ function renderMap() {
   links.setAttribute("width", state.worldW);
   links.setAttribute("height", state.worldH);
   links.innerHTML = lineHtml.join("");
+  renderZones();
   hits.textContent = queryOn ? String(matchCount) : "";
   markSelected();
   apply();
+}
+
+function zoneRadius(c) {
+  let radius = CELL * 0.75;
+  for (const id of c.adjacent_castle_indices || []) {
+    const other = state.byIndex.get(id);
+    if (!other) continue;
+    radius = Math.max(radius, Math.hypot(c.pos.x - other.pos.x, c.pos.y - other.pos.y) * 0.51);
+  }
+  return radius;
+}
+
+function circlePoly(x, y, radius) {
+  const poly = [];
+  for (let i = 0; i < ZONE_SIDES; i++) {
+    const a = (Math.PI * 2 * i) / ZONE_SIDES;
+    poly.push({ x: x + Math.cos(a) * radius, y: y + Math.sin(a) * radius });
+  }
+  return poly;
+}
+
+function clipHalf(poly, mx, my, dx, dy) {
+  const out = [];
+  const eps = 0.4;
+  const side = (p) => (p.x - mx) * dx + (p.y - my) * dy;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    const sa = side(a);
+    const sb = side(b);
+    const ain = sa <= eps;
+    const bin = sb <= eps;
+    if (ain && bin) {
+      out.push(b);
+      continue;
+    }
+    const den = sa - sb;
+    let hit = null;
+    if (Math.abs(den) > 1e-6) {
+      const k = sa / den;
+      if (k >= -0.001 && k <= 1.001) hit = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+    }
+    if (ain && !bin && hit) out.push(hit);
+    else if (!ain && bin) {
+      if (hit) out.push(hit);
+      out.push(b);
+    }
+  }
+  return out;
+}
+
+function edgeMate(castle, mx, my, radius) {
+  let best = null;
+  let bestD = 8;
+  for (const other of state.castles) {
+    if (other.index === castle.index || !visibleFaction(other)) continue;
+    const dx = other.pos.x - castle.pos.x;
+    const dy = other.pos.y - castle.pos.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 1 || dist > radius + zoneRadius(other) + 12) continue;
+    const px = (castle.pos.x + other.pos.x) / 2;
+    const py = (castle.pos.y + other.pos.y) / 2;
+    const lineDist = Math.abs((mx - px) * dx + (my - py) * dy) / dist;
+    if (lineDist < bestD) {
+      bestD = lineDist;
+      best = other;
+    }
+  }
+  return best;
+}
+
+function renderZones() {
+  const fills = [];
+  const inners = [];
+  const rims = [];
+  const fronts = [];
+  const queryOn = state.query.trim().length > 0;
+  for (const c of state.castles) {
+    if (!visibleFaction(c)) continue;
+    const radius = zoneRadius(c);
+    let poly = circlePoly(c.pos.x, c.pos.y, radius);
+    for (const other of state.castles) {
+      if (other.index === c.index || !visibleFaction(other)) continue;
+      const dx = other.pos.x - c.pos.x;
+      const dy = other.pos.y - c.pos.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 1 || dist > radius + zoneRadius(other) + 8) continue;
+      poly = clipHalf(poly, (c.pos.x + other.pos.x) / 2, (c.pos.y + other.pos.y) / 2, dx, dy);
+      if (poly.length < 3) break;
+    }
+    if (poly.length < 3) continue;
+    const dim = queryOn && !queryMatch(c);
+    const color = colorOf(c.faction);
+    const pts = poly.map((p) => p.x.toFixed(1) + "," + p.y.toFixed(1)).join(" ");
+    fills.push(`<polygon class="cell${dim ? " dim" : ""}" points="${pts}" fill="${color}" fill-opacity="0.42"></polygon>`);
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i];
+      const b = poly[(i + 1) % poly.length];
+      const other = edgeMate(c, (a.x + b.x) / 2, (a.y + b.y) / 2, radius);
+      if (other && c.index > other.index) continue;
+      const kind = !other ? "rim" : other.faction === c.faction ? "inner" : "front-edge";
+      const bucket = kind === "front-edge" ? fronts : kind === "inner" ? inners : rims;
+      bucket.push(`<line class="${kind}${dim ? " dim" : ""}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" style="--c:${color}"></line>`);
+    }
+  }
+  zones.setAttribute("width", state.worldW);
+  zones.setAttribute("height", state.worldH);
+  zones.innerHTML = fills.join("") + inners.join("") + rims.join("") + fronts.join("");
 }
 
 function renderLegend() {
@@ -225,13 +438,13 @@ function renderLegend() {
     const pct = Math.round((n / total) * 100);
     const on = state.factionsOn.has(name);
     const info = factionOf(name);
-    return `<button type="button" class="chip${on ? "" : " off"}" data-faction="${esc(name)}" aria-pressed="${on}" style="--f:${info.color}"><img src="${info.art}" alt="" style="object-position:${info.face}"><span class="chip-copy"><b>${esc(name)}</b><small>${esc(info.stronghold)}</small><em>${n} castelos · ${pct}%</em></span></button>`;
-  }).join("") + `<p class="league">Cada castelo aumenta a raridade da facção e abre os Hunting Grounds. Facções menores recebem mais.</p>`;
+    return `<button type="button" class="chip${on ? "" : " off"}" data-faction="${esc(name)}" aria-pressed="${on}" style="--f:${info.color}"><img src="${info.art}" alt="" style="object-position:${info.face}"><span class="chip-copy"><b>${esc(name)}</b><small>${esc(info.stronghold)}</small><em>${n} ${t("castles")} · ${pct}%</em></span></button>`;
+  }).join("") + `<p class="key"><span><i></i>${esc(t("border"))}</span><span><i class="front"></i>${esc(t("frontLine"))}</span></p><p class="league">${esc(t("league"))}</p>`;
 }
 
 function renderMeta() {
-  const when = state.meta && state.meta.last_update ? relTime(state.meta.last_update) : "agora";
-  updated.textContent = state.castles.length + " castelos · atualizado " + when;
+  const when = state.meta && state.meta.last_update ? relTime(state.meta.last_update) : t("now");
+  updated.textContent = state.castles.length + " " + t("castles") + " · " + t("updated") + " " + when;
 }
 
 function markSelected() {
@@ -256,25 +469,27 @@ function renderCard(c) {
   const info = factionOf(c.faction);
   card.hidden = false;
   card.style.setProperty("--f", info.color);
+  const front = onFront(c);
   card.innerHTML = `
     <header class="hero">
       <img src="${info.art}" alt="" style="object-position:${info.face}">
       <div>
-        <p class="kicker">Castelo #${c.index}</p>
+        <p class="kicker">${t("castle")} #${c.index}</p>
         <h2>${esc(c.faction)}</h2>
         <p class="hold">${esc(info.stronghold)}</p>
       </div>
-      <button class="x" type="button" data-close aria-label="Fechar">×</button>
+      <button class="x" type="button" data-close aria-label="${t("close")}">×</button>
     </header>
+    ${front ? `<p class="frontline">${esc(t("frontLine"))}</p>` : ""}
     ${flags.length ? `<p class="flags">${flags.map(esc).join(" · ")}</p>` : ""}
-    <p class="row account"><span><span class="label">Conta</span><strong>${esc(c.account)}</strong></span><button class="copy" type="button" data-copy>Copiar</button></p>
-    <p class="row"><span class="label">Capturado</span>${esc(when)} · ${esc(absTime(c.captured))}</p>
+    <p class="row account"><span><span class="label">${t("account")}</span><strong>${esc(c.account)}</strong></span><button class="copy" type="button" data-copy>${t("copy")}</button></p>
+    <p class="row"><span class="label">${t("captured")}</span>${esc(when)} · ${esc(absTime(c.captured))}</p>
     <div class="stats">
-      <div class="stat"><span class="label">Força</span><b>${strength}%</b><div class="bar"><i style="--s:${strength}"></i></div></div>
-      <div class="stat"><span class="label">Comandantes</span><b>${c.commanders.toLocaleString("pt-BR")}</b></div>
+      <div class="stat"><span class="label">${t("strength")}</span><b>${strength}%</b><div class="bar"><i style="--s:${strength}"></i></div></div>
+      <div class="stat"><span class="label">${t("commanders")}</span><b>${c.commanders.toLocaleString(t("locale"))}</b></div>
     </div>
-    <p class="row" style="margin-top:10px"><span class="label">Posição</span>bloco ${c.block_x}, ${c.block_y}</p>
-    <div class="row"><span class="label">Vizinhos</span><div class="neighbors">${neighbors.map((n) => {
+    <p class="row" style="margin-top:10px"><span class="label">${t("position")}</span>${t("block")} ${c.block_x}, ${c.block_y}</p>
+    <div class="row"><span class="label">${t("neighbors")}</span><div class="neighbors">${neighbors.map((n) => {
       const near = factionOf(n.faction);
       return `<button type="button" data-goto="${n.index}" style="--f:${near.color}"><img src="${near.art}" alt="" style="object-position:${near.face}">#${n.index}</button>`;
     }).join("") || "—"}</div></div>
@@ -382,7 +597,8 @@ function showTip(btn) {
   const strength = Math.round((c.relative_strength || 0) * 100);
   const info = factionOf(c.faction);
   tip.style.setProperty("--f", info.color);
-  tip.innerHTML = `<img src="${info.art}" alt="" style="object-position:${info.face}"><div><b>#${c.index} <em>${esc(c.faction)}</em></b><span class="hold">${esc(info.stronghold)}</span><br>${esc(c.account)}<br>${strength}% · ${c.commanders.toLocaleString("pt-BR")} comandantes</div>`;
+  const front = onFront(c) ? ` · ${esc(t("frontLine"))}` : "";
+  tip.innerHTML = `<img src="${info.art}" alt="" style="object-position:${info.face}"><div><b>#${c.index} <em>${esc(c.faction)}</em></b><span class="hold">${esc(info.stronghold)}</span><br>${esc(c.account)}<br>${strength}% · ${c.commanders.toLocaleString(t("locale"))} ${t("commanders").toLowerCase()}${front}</div>`;
   const rect = btn.getBoundingClientRect();
   tip.hidden = false;
   tip.style.left = rect.left + rect.width / 2 + "px";
@@ -433,7 +649,7 @@ map.addEventListener("pointermove", (e) => {
   }
   if (!state.loaded) return;
   const block = pointToBlock(e.clientX, e.clientY);
-  readout.textContent = "bloco " + block.blockX + ", " + block.blockY;
+  readout.textContent = t("block") + " " + block.blockX + ", " + block.blockY;
 });
 
 map.addEventListener("pointerup", (e) => {
@@ -451,7 +667,7 @@ map.addEventListener("pointercancel", (e) => {
 });
 
 map.addEventListener("pointerleave", () => {
-  if (!state.drag) readout.textContent = "Arraste para mover · scroll para zoom";
+  if (!state.drag) readout.textContent = t("hint");
 });
 
 map.addEventListener("wheel", (e) => {
@@ -516,10 +732,10 @@ card.addEventListener("click", async (e) => {
     const castle = state.byIndex.get(state.selected);
     try {
       await navigator.clipboard.writeText(castle.account);
-      e.target.textContent = "Copiado";
-      setTimeout(() => { if (e.target.isConnected) e.target.textContent = "Copiar"; }, 1200);
+      e.target.textContent = t("copied");
+      setTimeout(() => { if (e.target.isConnected) e.target.textContent = t("copy"); }, 1200);
     } catch (err) {
-      showToast("Não foi possível copiar.");
+      showToast(t("copyFail"));
     }
   }
 });
@@ -578,5 +794,39 @@ window.addEventListener("hashchange", () => {
   if (location.hash && state.byIndex.has(hash)) select(hash, { zoom: false, silentHash: true });
 });
 
+function applyI18n() {
+  document.documentElement.lang = t("locale");
+  document.title = t("docTitle");
+  document.querySelector(".brand h1").textContent = t("title");
+  q.placeholder = t("search");
+  q.setAttribute("aria-label", t("searchLabel"));
+  document.getElementById("reload").textContent = t("refresh");
+  document.getElementById("zin").title = t("zoomIn");
+  document.getElementById("zout").title = t("zoomOut");
+  document.getElementById("fit").title = t("fit");
+  minimap.setAttribute("aria-label", t("minimap"));
+  document.querySelector(".lang").setAttribute("aria-label", t("lang"));
+  for (const btn of document.querySelectorAll(".lang button")) {
+    btn.classList.toggle("on", btn.dataset.lang === lang);
+  }
+  if (!state.loaded) statusEl.textContent = t("loading");
+  else {
+    renderLegend();
+    renderMeta();
+    renderMap();
+    if (state.selected != null && state.byIndex.has(state.selected)) renderCard(state.byIndex.get(state.selected));
+    if (!state.drag) readout.textContent = t("hint");
+  }
+  try { localStorage.setItem("poe-lang", lang); } catch (err) {}
+}
+
+document.querySelector(".lang").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-lang]");
+  if (!btn || btn.dataset.lang === lang) return;
+  lang = btn.dataset.lang;
+  applyI18n();
+});
+
+applyI18n();
 load(true);
 setInterval(() => load(false), 60000);
