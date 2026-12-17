@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Castelos — Conquerors of Wraeclast</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="map" tabindex="0">
+    <div id="world">
+      <svg id="grid" aria-hidden="true"></svg>
+      <svg id="links" aria-hidden="true"></svg>
+      <div id="nodes"></div>
+    </div>
+
+    <header class="top">
+      <div class="brand">
+        <h1>Castelos</h1>
+        <p id="updated">Conquerors of Wraeclast</p>
+      </div>
+      <label class="search">
+        <input id="q" type="search" placeholder="Buscar conta ou nº do castelo" aria-label="Buscar conta ou número do castelo" autocomplete="off" spellcheck="false">
+        <span id="hits"></span>
+      </label>
+      <button id="reload" type="button">Atualizar</button>
+    </header>
+
+    <div id="legend"></div>
+
+    <aside id="card" hidden></aside>
+
+    <div id="readout">Arraste para mover · scroll para zoom</div>
+
+    <canvas id="minimap" width="200" height="140" aria-label="Minimapa"></canvas>
+
+    <div class="controls">
+      <button id="zin" type="button" title="Aproximar">+</button>
+      <button id="zout" type="button" title="Afastar">−</button>
+      <button id="fit" type="button" title="Ver mapa inteiro">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+      </button>
+    </div>
+
+    <div id="tip" hidden></div>
+    <div id="status">Carregando castelos…</div>
+    <div id="toast" hidden></div>
+  </div>
+  <script src="js/map.js"></script>
+</body>
+</html>
