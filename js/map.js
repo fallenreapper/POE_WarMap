@@ -2,7 +2,11 @@ const CDN = "https://web.poecdn.com/api/endgame-castles/Conquerors%20of%20Wraecl
 const CELL = 128;
 const PAD = 96;
 const ORDER = ["Ezomyte", "Maraketh", "Karui"];
-const COLOR = { Ezomyte: "#6cb6ff", Maraketh: "#e4b15c", Karui: "#ff5d4a" };
+const FACTION = {
+  Ezomyte: { color: "#e15b4a", art: "/img/ezomyte.png", stronghold: "River Keep", face: "center 8%" },
+  Maraketh: { color: "#e4b15c", art: "/img/maraketh.png", stronghold: "Desert Rampart", face: "38% 14%" },
+  Karui: { color: "#3cbf6e", art: "/img/karui.png", stronghold: "Island Stronghold", face: "42% 18%" }
+};
 
 const map = document.getElementById("map");
 const world = document.getElementById("world");
@@ -48,8 +52,12 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 }
 
-function colorOf(faction) {
-  return COLOR[faction] || "#9aa6b4";
+function factionOf(name) {
+  return FACTION[name] || { color: "#9aa6b4", art: "", stronghold: "", face: "center 18%" };
+}
+
+function colorOf(name) {
+  return factionOf(name).color;
 }
 
 function relTime(iso) {
@@ -68,7 +76,7 @@ function absTime(iso) {
 }
 
 function pinSize(commanders) {
-  return 30 + Math.min(16, Math.log10(commanders + 1) * 8);
+  return 38 + Math.min(14, Math.log10(commanders + 1) * 7);
 }
 
 function queryMatch(c) {
@@ -173,8 +181,9 @@ function renderMap() {
     const dim = queryOn && shown && !hit;
     const size = pinSize(c.commanders);
     const strength = Math.round((c.relative_strength || 0) * 100);
+    const info = factionOf(c.faction);
     nodeHtml.push(
-      `<button type="button" class="castle${shown ? "" : " off"}${dim ? " dim" : ""}" data-index="${c.index}" data-faction="${esc(c.faction)}" style="left:${c.pos.x}px;top:${c.pos.y}px;--d:${size}px;--s:${strength}" aria-label="Castelo ${c.index}, ${esc(c.faction)}, ${esc(c.account)}"><span class="id">${c.index}</span></button>`
+      `<button type="button" class="castle${shown ? "" : " off"}${dim ? " dim" : ""}" data-index="${c.index}" data-faction="${esc(c.faction)}" style="left:${c.pos.x}px;top:${c.pos.y}px;--d:${size}px;--s:${strength};--art:url('${info.art}');--face:${info.face}" aria-label="Castelo ${c.index}, ${esc(c.faction)}, ${esc(c.account)}"><span class="id">${c.index}</span></button>`
     );
   }
   nodes.innerHTML = nodeHtml.join("");
@@ -215,8 +224,9 @@ function renderLegend() {
     const n = counts.get(name);
     const pct = Math.round((n / total) * 100);
     const on = state.factionsOn.has(name);
-    return `<button type="button" class="chip${on ? "" : " off"}" data-faction="${esc(name)}" aria-pressed="${on}"><i class="swatch" style="--f:${colorOf(name)}"></i><b>${esc(name)}</b><span>${n} · ${pct}%</span></button>`;
-  }).join("");
+    const info = factionOf(name);
+    return `<button type="button" class="chip${on ? "" : " off"}" data-faction="${esc(name)}" aria-pressed="${on}" style="--f:${info.color}"><img src="${info.art}" alt="" style="object-position:${info.face}"><span class="chip-copy"><b>${esc(name)}</b><small>${esc(info.stronghold)}</small><em>${n} castelos · ${pct}%</em></span></button>`;
+  }).join("") + `<p class="league">Cada castelo aumenta a raridade da facção e abre os Hunting Grounds. Facções menores recebem mais.</p>`;
 }
 
 function renderMeta() {
@@ -243,17 +253,19 @@ function renderCard(c) {
     .map((index) => state.byIndex.get(index))
     .filter(Boolean)
     .sort((a, b) => a.index - b.index);
+  const info = factionOf(c.faction);
   card.hidden = false;
-  card.style.setProperty("--f", colorOf(c.faction));
+  card.style.setProperty("--f", info.color);
   card.innerHTML = `
-    <header>
+    <header class="hero">
+      <img src="${info.art}" alt="" style="object-position:${info.face}">
       <div>
-        <p class="kicker">Castelo</p>
-        <h2>#${c.index}</h2>
+        <p class="kicker">Castelo #${c.index}</p>
+        <h2>${esc(c.faction)}</h2>
+        <p class="hold">${esc(info.stronghold)}</p>
       </div>
       <button class="x" type="button" data-close aria-label="Fechar">×</button>
     </header>
-    <div class="faction"><i class="swatch" style="--f:${colorOf(c.faction)}"></i>${esc(c.faction)}</div>
     ${flags.length ? `<p class="flags">${flags.map(esc).join(" · ")}</p>` : ""}
     <p class="row account"><span><span class="label">Conta</span><strong>${esc(c.account)}</strong></span><button class="copy" type="button" data-copy>Copiar</button></p>
     <p class="row"><span class="label">Capturado</span>${esc(when)} · ${esc(absTime(c.captured))}</p>
@@ -262,7 +274,10 @@ function renderCard(c) {
       <div class="stat"><span class="label">Comandantes</span><b>${c.commanders.toLocaleString("pt-BR")}</b></div>
     </div>
     <p class="row" style="margin-top:10px"><span class="label">Posição</span>bloco ${c.block_x}, ${c.block_y}</p>
-    <div class="row"><span class="label">Vizinhos</span><div class="neighbors">${neighbors.map((n) => `<button type="button" data-goto="${n.index}" style="--f:${colorOf(n.faction)}">#${n.index}</button>`).join("") || "—"}</div></div>
+    <div class="row"><span class="label">Vizinhos</span><div class="neighbors">${neighbors.map((n) => {
+      const near = factionOf(n.faction);
+      return `<button type="button" data-goto="${n.index}" style="--f:${near.color}"><img src="${near.art}" alt="" style="object-position:${near.face}">#${n.index}</button>`;
+    }).join("") || "—"}</div></div>
   `;
 }
 
@@ -365,7 +380,9 @@ function showTip(btn) {
   const c = state.byIndex.get(Number(btn.dataset.index));
   if (!c) return;
   const strength = Math.round((c.relative_strength || 0) * 100);
-  tip.innerHTML = `<b>#${c.index} <em style="--f:${colorOf(c.faction)}">${esc(c.faction)}</em></b>${esc(c.account)}<br>${strength}% · ${c.commanders.toLocaleString("pt-BR")} comandantes`;
+  const info = factionOf(c.faction);
+  tip.style.setProperty("--f", info.color);
+  tip.innerHTML = `<img src="${info.art}" alt="" style="object-position:${info.face}"><div><b>#${c.index} <em>${esc(c.faction)}</em></b><span class="hold">${esc(info.stronghold)}</span><br>${esc(c.account)}<br>${strength}% · ${c.commanders.toLocaleString("pt-BR")} comandantes</div>`;
   const rect = btn.getBoundingClientRect();
   tip.hidden = false;
   tip.style.left = rect.left + rect.width / 2 + "px";
