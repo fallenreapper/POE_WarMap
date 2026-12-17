@@ -14,16 +14,13 @@
       <div id="nodes"></div>
     </div>
 
-    <div class="side">
+    <header class="top">
+      <img class="varric" src="/img/varric.png" alt="Varric">
       <div class="brand">
         <h1>Castelos</h1>
         <p id="updated">Conquerors of Wraeclast</p>
         <p class="credit">Arte © Grinding Gear Games</p>
       </div>
-      <div id="legend"></div>
-    </div>
-
-    <header class="top">
       <label class="search">
         <input id="q" type="search" placeholder="Buscar conta ou nº do castelo" aria-label="Buscar conta ou número do castelo" autocomplete="off" spellcheck="false">
         <span id="hits"></span>
@@ -31,18 +28,23 @@
       <button id="reload" type="button">Atualizar</button>
     </header>
 
+    <div class="side">
+      <div id="legend"></div>
+    </div>
+
     <aside id="card" hidden></aside>
 
     <div id="readout">Arraste para mover · scroll para zoom</div>
 
-    <canvas id="minimap" width="200" height="140" aria-label="Minimapa"></canvas>
-
-    <div class="controls">
-      <button id="zin" type="button" title="Aproximar">+</button>
-      <button id="zout" type="button" title="Afastar">−</button>
-      <button id="fit" type="button" title="Ver mapa inteiro">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-      </button>
+    <div class="dock">
+      <canvas id="minimap" width="210" height="148" aria-label="Minimapa"></canvas>
+      <div class="controls">
+        <button id="zin" type="button" title="Aproximar">+</button>
+        <button id="zout" type="button" title="Afastar">−</button>
+        <button id="fit" type="button" title="Ver mapa inteiro">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        </button>
+      </div>
     </div>
 
     <div id="tip" hidden></div>

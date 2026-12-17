@@ -411,7 +411,7 @@ function pointToBlock(clientX, clientY) {
 
 map.addEventListener("pointerdown", (e) => {
   if (e.button !== 0) return;
-  if (e.target.closest(".side, .top, #card, .controls, #minimap, #status")) return;
+  if (e.target.closest(".side, .top, #card, .dock, #status")) return;
   state.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: state.tx, ty: state.ty, moved: false };
 });
 
@@ -467,7 +467,7 @@ map.addEventListener("click", (e) => {
     state.suppressClick = false;
     return;
   }
-  if (e.target.closest(".side, .top, #card, .controls, #minimap")) return;
+  if (e.target.closest(".side, .top, #card, .dock")) return;
   const btn = e.target.closest(".castle");
   if (!btn || btn.classList.contains("off")) {
     clearSelection();
@@ -477,7 +477,7 @@ map.addEventListener("click", (e) => {
 });
 
 map.addEventListener("dblclick", (e) => {
-  if (e.target.closest(".side, .top, #card, .controls, #minimap, .castle")) return;
+  if (e.target.closest(".side, .top, #card, .dock, .castle")) return;
   const rect = map.getBoundingClientRect();
   zoomAt(e.clientX - rect.left, e.clientY - rect.top, state.scale * 1.6);
 });

@@ -27,18 +27,38 @@ button, input { font: inherit; color: inherit; }
   position: relative;
   height: 100%;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse at 50% 42%, #1a2433 0%, #0c1118 58%, #07090c 100%);
+  background: #07090c;
   cursor: grab;
   touch-action: none;
   outline: none;
   user-select: none;
 }
 
+#map::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: url("/img/wraeclast.jpg") center 46% / cover no-repeat;
+  filter: grayscale(0.35) saturate(0.45) brightness(0.34) contrast(1.08);
+}
+
+#map::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(8, 12, 18, 0.28), rgba(7, 9, 12, 0.72) 78%);
+}
+
 #map.dragging { cursor: grabbing; }
 
 #world {
   position: absolute;
+  z-index: 1;
   top: 0;
   left: 0;
   transform-origin: 0 0;
@@ -130,12 +150,9 @@ button, input { font: inherit; color: inherit; }
 .side {
   position: absolute;
   z-index: 5;
-  top: 12px;
+  top: 108px;
   left: 12px;
   width: 268px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   pointer-events: none;
 }
 
@@ -145,22 +162,34 @@ button, input { font: inherit; color: inherit; }
   position: absolute;
   z-index: 5;
   top: 12px;
-  left: 292px;
+  left: 12px;
   right: 12px;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
-  pointer-events: none;
-}
-
-.top > * { pointer-events: auto; }
-
-.brand {
+  padding: 8px 10px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 8px 12px;
-  backdrop-filter: blur(10px);
+  border-radius: 14px;
+  backdrop-filter: blur(12px);
+}
+
+.varric {
+  width: 58px;
+  height: 70px;
+  flex: none;
+  object-fit: cover;
+  object-position: 34% 14%;
+  border-radius: 10px;
+  background: #07080c;
+}
+
+.brand {
+  flex: none;
+  min-width: 168px;
+  padding: 0;
+  background: none;
+  border: 0;
 }
 
 .brand h1 {
@@ -186,15 +215,13 @@ button, input { font: inherit; color: inherit; }
 
 .search {
   flex: 1;
-  max-width: 460px;
   display: flex;
   align-items: center;
   gap: 8px;
-  background: var(--panel);
+  background: rgba(0, 0, 0, 0.28);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 0 12px;
-  backdrop-filter: blur(10px);
 }
 
 .search input {
@@ -286,7 +313,7 @@ button, input { font: inherit; color: inherit; }
 #card {
   position: absolute;
   z-index: 5;
-  top: 78px;
+  top: 108px;
   right: 12px;
   width: 320px;
   padding: 0 14px 12px;
@@ -435,26 +462,35 @@ button, input { font: inherit; color: inherit; }
   pointer-events: none;
 }
 
-#minimap {
-  position: absolute;
-  z-index: 5;
-  right: 12px;
-  bottom: 128px;
-  width: 200px;
-  height: 140px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: rgba(8, 11, 16, 0.88);
-  cursor: crosshair;
-}
-
-.controls {
+.dock {
   position: absolute;
   z-index: 5;
   right: 12px;
   bottom: 12px;
   display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  backdrop-filter: blur(12px);
+}
+
+#minimap {
+  display: block;
+  width: 210px;
+  height: 148px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(8, 11, 16, 0.55);
+  cursor: crosshair;
+}
+
+.controls {
+  display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 6px;
 }
 
@@ -511,7 +547,7 @@ button, input { font: inherit; color: inherit; }
 #toast {
   position: absolute;
   z-index: 9;
-  top: 78px;
+  top: 108px;
   left: 50%;
   transform: translateX(-50%);
   padding: 8px 12px;
