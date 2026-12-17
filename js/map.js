@@ -411,21 +411,25 @@ function pointToBlock(clientX, clientY) {
 
 map.addEventListener("pointerdown", (e) => {
   if (e.button !== 0) return;
-  if (e.target.closest(".top, #legend, #card, .controls, #minimap, #status")) return;
-  state.drag = { x: e.clientX, y: e.clientY, tx: state.tx, ty: state.ty, moved: false };
-  map.classList.add("dragging");
-  map.setPointerCapture(e.pointerId);
-  hideTip();
+  if (e.target.closest(".side, .top, #card, .controls, #minimap, #status")) return;
+  state.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: state.tx, ty: state.ty, moved: false };
 });
 
 map.addEventListener("pointermove", (e) => {
-  if (state.drag) {
+  if (state.drag && e.pointerId === state.drag.id) {
     const dx = e.clientX - state.drag.x;
     const dy = e.clientY - state.drag.y;
-    if (!state.drag.moved && Math.hypot(dx, dy) > 4) state.drag.moved = true;
-    state.tx = state.drag.tx + dx;
-    state.ty = state.drag.ty + dy;
-    apply();
+    if (!state.drag.moved && Math.hypot(dx, dy) > 5) {
+      state.drag.moved = true;
+      map.classList.add("dragging");
+      map.setPointerCapture(e.pointerId);
+      hideTip();
+    }
+    if (state.drag.moved) {
+      state.tx = state.drag.tx + dx;
+      state.ty = state.drag.ty + dy;
+      apply();
+    }
   }
   if (!state.loaded) return;
   const block = pointToBlock(e.clientX, e.clientY);
@@ -433,11 +437,17 @@ map.addEventListener("pointermove", (e) => {
 });
 
 map.addEventListener("pointerup", (e) => {
-  if (!state.drag) return;
+  if (!state.drag || e.pointerId !== state.drag.id) return;
   if (state.drag.moved) state.suppressClick = true;
   state.drag = null;
   map.classList.remove("dragging");
   if (map.hasPointerCapture(e.pointerId)) map.releasePointerCapture(e.pointerId);
+});
+
+map.addEventListener("pointercancel", (e) => {
+  if (!state.drag || e.pointerId !== state.drag.id) return;
+  state.drag = null;
+  map.classList.remove("dragging");
 });
 
 map.addEventListener("pointerleave", () => {
@@ -457,7 +467,7 @@ map.addEventListener("click", (e) => {
     state.suppressClick = false;
     return;
   }
-  if (e.target.closest(".top, #legend, #card, .controls, #minimap")) return;
+  if (e.target.closest(".side, .top, #card, .controls, #minimap")) return;
   const btn = e.target.closest(".castle");
   if (!btn || btn.classList.contains("off")) {
     clearSelection();
@@ -467,7 +477,7 @@ map.addEventListener("click", (e) => {
 });
 
 map.addEventListener("dblclick", (e) => {
-  if (e.target.closest(".top, #legend, #card, .controls, #minimap, .castle")) return;
+  if (e.target.closest(".side, .top, #card, .controls, #minimap, .castle")) return;
   const rect = map.getBoundingClientRect();
   zoomAt(e.clientX - rect.left, e.clientY - rect.top, state.scale * 1.6);
 });
