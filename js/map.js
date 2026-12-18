@@ -3,7 +3,7 @@ const CELL = 128;
 const PAD = 96;
 const ORDER = ["Ezomyte", "Maraketh", "Karui"];
 const FACTION = {
-  Ezomyte: { color: "#e15b4a", art: "/img/ezomyte.png", stronghold: "River Keep", face: "center 8%" },
+  Ezomyte: { color: "#3d8fd4", art: "/img/ezomyte.png", stronghold: "River Keep", face: "center 8%" },
   Maraketh: { color: "#e4b15c", art: "/img/maraketh.png", stronghold: "Desert Rampart", face: "38% 14%" },
   Karui: { color: "#3cbf6e", art: "/img/karui.png", stronghold: "Island Stronghold", face: "42% 18%" }
 };
