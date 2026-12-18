@@ -51,6 +51,9 @@ const I18N = {
     avgCommanders: "Média por castelo",
     frontCastles: "Na linha de frente",
     holders: "Contas",
+    tabFaction: "Facção",
+    tabLords: "War Lords",
+    tabTroops: "Tropas",
     pressure: "Pressão na fronteira",
     strongest: "Castelo mais forte",
     latest: "Captura mais recente",
@@ -105,6 +108,9 @@ const I18N = {
     avgCommanders: "Average per castle",
     frontCastles: "On the front line",
     holders: "Accounts",
+    tabFaction: "Faction",
+    tabLords: "War Lords",
+    tabTroops: "Troops",
     pressure: "Border pressure",
     strongest: "Strongest castle",
     latest: "Latest capture",
@@ -161,6 +167,7 @@ const state = {
   query: "",
   selected: null,
   faction: null,
+  factionTab: "faction",
   drag: null,
   loaded: false
 };
@@ -480,6 +487,7 @@ function renderLegend() {
 }
 
 function openFaction(name) {
+  if (state.faction !== name) state.factionTab = "faction";
   state.faction = name;
   renderFaction(name);
 }
@@ -513,7 +521,8 @@ function renderFaction(name) {
     row.commanders += c.commanders || 0;
     holders.set(c.account, row);
   }
-  const top = [...holders.values()].sort((a, b) => b.commanders - a.commanders || b.castles - a.castles).slice(0, 5);
+  const lords = [...holders.values()].sort((a, b) => b.castles - a.castles || b.commanders - a.commanders);
+  const troops = [...list].sort((a, b) => (b.commanders || 0) - (a.commanders || 0) || a.index - b.index);
   const pressure = new Map();
   for (const c of list) {
     for (const id of c.adjacent_castle_indices || []) {
@@ -525,16 +534,8 @@ function renderFaction(name) {
   const foes = [...pressure.entries()].sort((a, b) => b[1] - a[1]);
   modal.hidden = false;
   modal.style.setProperty("--f", info.color);
-  sheet.innerHTML = `
-    <header class="hero">
-      <img src="${info.art}" alt="" style="object-position:${info.face}">
-      <div>
-        <p class="kicker">${list.length} ${t("castles")} · ${Math.round(list.length / total * 100)}%</p>
-        <h2>${esc(name)}</h2>
-        <p class="hold">${esc(info.stronghold)}</p>
-      </div>
-      <button class="x" type="button" data-close-faction aria-label="${t("close")}">×</button>
-    </header>
+  const tab = state.factionTab || "faction";
+  const factionPane = `
     <div class="stats">
       <div class="stat"><span class="label">${t("commanders")}</span><b>${commanders.toLocaleString(t("locale"))}</b><small>${Math.round(commanders / allCmd * 100)}%</small></div>
       <div class="stat"><span class="label">${t("avgCommanders")}</span><b>${avgCmd.toLocaleString(t("locale"))}</b></div>
@@ -550,8 +551,25 @@ function renderFaction(name) {
     <button type="button" class="pick" data-goto="${strongest.index}"><b>#${strongest.index}</b><span>${Math.round((strongest.relative_strength || 0) * 100)}% · ${strongest.commanders.toLocaleString(t("locale"))} ${t("commanders").toLowerCase()}</span></button>
     <p class="label">${t("latest")}</p>
     <button type="button" class="pick" data-goto="${latest.index}"><b>#${latest.index}</b><span>${esc(relTime(latest.captured))} · ${esc(latest.account)}</span></button>
-    <p class="label">${t("holders")}</p>
-    <ul class="holders">${top.map((row) => `<li><b>${esc(row.account)}</b><span>${row.castles} ${row.castles === 1 ? t("castleOne") : t("castles")} · ${row.commanders.toLocaleString(t("locale"))}</span></li>`).join("")}</ul>
+  `;
+  const lordsPane = `<ul class="holders">${lords.map((row) => `<li><b>${esc(row.account)}</b><span>${row.castles} ${row.castles === 1 ? t("castleOne") : t("castles")} · ${row.commanders.toLocaleString(t("locale"))}</span></li>`).join("")}</ul>`;
+  const troopsPane = `<div class="troops">${troops.map((c) => `<button type="button" class="pick troop" data-goto="${c.index}"><b>#${c.index}</b><span>${esc(c.account)}</span><em>${(c.commanders || 0).toLocaleString(t("locale"))}</em></button>`).join("")}</div>`;
+  sheet.innerHTML = `
+    <header class="hero">
+      <img src="${info.art}" alt="" style="object-position:${info.face}">
+      <div>
+        <p class="kicker">${list.length} ${t("castles")} · ${Math.round(list.length / total * 100)}%</p>
+        <h2>${esc(name)}</h2>
+        <p class="hold">${esc(info.stronghold)}</p>
+      </div>
+      <button class="x" type="button" data-close-faction aria-label="${t("close")}">×</button>
+    </header>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="faction" aria-selected="${tab === "faction"}" class="${tab === "faction" ? "on" : ""}">${t("tabFaction")}</button>
+      <button type="button" role="tab" data-tab="lords" aria-selected="${tab === "lords"}" class="${tab === "lords" ? "on" : ""}">${t("tabLords")}</button>
+      <button type="button" role="tab" data-tab="troops" aria-selected="${tab === "troops"}" class="${tab === "troops" ? "on" : ""}">${t("tabTroops")}</button>
+    </div>
+    ${tab === "lords" ? lordsPane : tab === "troops" ? troopsPane : factionPane}
   `;
 }
 
@@ -860,6 +878,12 @@ legend.addEventListener("keydown", (e) => {
 document.getElementById("faction-modal").addEventListener("click", (e) => {
   if (e.target.closest("[data-close-faction]")) {
     closeFaction();
+    return;
+  }
+  const tab = e.target.closest("[data-tab]");
+  if (tab && state.faction) {
+    state.factionTab = tab.dataset.tab;
+    renderFaction(state.faction);
     return;
   }
   const goto = e.target.closest("[data-goto]");

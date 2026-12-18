@@ -469,6 +469,30 @@ button, input { font: inherit; color: inherit; }
 .sheet .stat small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
 .sheet .label { margin: 12px 0 6px; }
 
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  flex: 1;
+  margin: 0;
+  padding: 8px 4px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.tabs button.on {
+  color: var(--text);
+  border-bottom-color: var(--f, var(--gold));
+}
+
 .pressure { display: flex; flex-wrap: wrap; gap: 6px; }
 .pressure span {
   display: flex;
@@ -498,6 +522,16 @@ button, input { font: inherit; color: inherit; }
 }
 .pick b { color: var(--f, var(--text)); }
 .pick span { color: var(--muted); font-size: 12px; }
+.pick.troop {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+}
+.pick.troop em {
+  color: var(--text);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.troops { display: flex; flex-direction: column; gap: 6px; }
 
 .holders { list-style: none; margin: 0; padding: 0; }
 .holders li {
