@@ -242,6 +242,18 @@ function pinSize(commanders) {
   return 38 + Math.min(14, Math.log10(commanders + 1) * 7);
 }
 
+function troopHalo(commanders) {
+  const n = commanders || 0;
+  if (n <= 0) return 0;
+  return Math.round(Math.min(84, 12 + Math.sqrt(n) * 2));
+}
+
+function strengthColor(pct) {
+  if (pct >= 70) return "#e6c98a";
+  if (pct >= 40) return "#e0a04a";
+  return "#d64545";
+}
+
 function queryMatch(c) {
   const query = state.query.trim().toLowerCase();
   if (!query) return true;
@@ -338,6 +350,7 @@ function renderMap() {
   const queryOn = state.query.trim().length > 0;
   let matchCount = 0;
   const nodeHtml = [];
+  const haloHtml = [];
   for (const c of state.castles) {
     const shown = visibleFaction(c);
     const hit = shown && queryMatch(c);
@@ -345,14 +358,17 @@ function renderMap() {
     const dim = queryOn && shown && !hit;
     const size = pinSize(c.commanders);
     const strength = Math.round((c.relative_strength || 0) * 100);
+    const ring = Math.max(6, strength);
+    const halo = troopHalo(c.commanders);
     const info = factionOf(c.faction);
     const front = shown && onFront(c);
     const attack = underAttack(c);
+    if (shown && halo) haloHtml.push(`<span class="halo${dim ? " dim" : ""}" data-faction="${esc(c.faction)}" style="left:${c.pos.x}px;top:${c.pos.y}px;--d:${size}px;--halo:${halo}px"></span>`);
     nodeHtml.push(
-      `<button type="button" class="castle${shown ? "" : " off"}${dim ? " dim" : ""}${front ? " front" : ""}${attack ? " attack" : ""}" data-index="${c.index}" data-faction="${esc(c.faction)}" style="left:${c.pos.x}px;top:${c.pos.y}px;--d:${size}px;--s:${strength};--art:url('${info.art}');--face:${info.face}" aria-label="${t("castle")} ${c.index}, ${esc(c.faction)}, ${esc(c.account)}${attack ? ", " + t("underAttack") : ""}"><span class="id">${c.index}</span>${attack ? `<i class="fa-solid fa-flag attack-flag" aria-hidden="true"></i>` : ""}</button>`
+      `<button type="button" class="castle${shown ? "" : " off"}${dim ? " dim" : ""}${front ? " front" : ""}${attack ? " attack" : ""}" data-index="${c.index}" data-faction="${esc(c.faction)}" style="left:${c.pos.x}px;top:${c.pos.y}px;--d:${size}px;--s:${ring};--sc:${strengthColor(strength)};--art:url('${info.art}');--face:${info.face}" aria-label="${t("castle")} ${c.index}, ${esc(c.faction)}, ${esc(c.account)}${attack ? ", " + t("underAttack") : ""}"><span class="id">${c.index}</span>${attack ? `<i class="fa-solid fa-flag attack-flag" aria-hidden="true"></i>` : ""}</button>`
     );
   }
-  nodes.innerHTML = nodeHtml.join("");
+  nodes.innerHTML = haloHtml.join("") + nodeHtml.join("");
 
   const seen = new Set();
   const lineHtml = [];
@@ -735,7 +751,7 @@ function renderCard(c) {
     <p class="row account"><span><span class="label">${t("account")}</span><strong>${esc(c.account)}</strong></span><button class="copy" type="button" data-copy>${t("copy")}</button></p>
     <p class="row"><span class="label">${t("captured")}</span>${esc(when)} · ${esc(absTime(c.captured))}</p>
     <div class="stats">
-      <div class="stat"><span class="label">${t("strength")}</span><b>${strength}%</b><div class="bar"><i style="--s:${strength}"></i></div></div>
+      <div class="stat"><span class="label">${t("strength")}</span><b>${strength}%</b><div class="bar"><i style="--s:${strength};--sc:${strengthColor(strength)}"></i></div></div>
       <div class="stat"><span class="label">${t("commanders")}</span><b>${c.commanders.toLocaleString(t("locale"))}</b></div>
     </div>
     <p class="row" style="margin-top:10px"><span class="label">${t("position")}</span>${t("block")} ${c.block_x}, ${c.block_y}</p>

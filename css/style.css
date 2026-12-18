@@ -162,12 +162,26 @@ button, input { font: inherit; color: inherit; }
   box-shadow: inset 0 0 0 2px var(--f), 0 0 0 3px color-mix(in srgb, var(--f) 28%, transparent);
 }
 
+.halo {
+  position: absolute;
+  z-index: 0;
+  width: calc(var(--d) + var(--halo) * 2);
+  height: calc(var(--d) + var(--halo) * 2);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(var(--pin));
+  background: radial-gradient(circle, transparent 0 34%, color-mix(in srgb, var(--f) 46%, transparent) 50%, color-mix(in srgb, var(--f) 14%, transparent) 74%, transparent 100%);
+  pointer-events: none;
+}
+.halo.dim { opacity: 0.16; }
+
+.castle { z-index: 1; }
+
 .castle::before {
   content: "";
   position: absolute;
   inset: -12px;
   border-radius: 50%;
-  background: conic-gradient(#e6c98a calc(var(--s) * 1%), #2a261c 0);
+  background: conic-gradient(var(--sc, #e6c98a) calc(var(--s) * 1%), #2a261c 0);
   box-shadow: 0 0 0 2px #14120e;
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));
@@ -188,9 +202,9 @@ button, input { font: inherit; color: inherit; }
   font-weight: 650;
 }
 
-.castle[data-faction="Ezomyte"] { --f: var(--ezomyte); }
-.castle[data-faction="Maraketh"] { --f: var(--maraketh); }
-.castle[data-faction="Karui"] { --f: var(--karui); }
+.castle[data-faction="Ezomyte"], .halo[data-faction="Ezomyte"] { --f: var(--ezomyte); }
+.castle[data-faction="Maraketh"], .halo[data-faction="Maraketh"] { --f: var(--maraketh); }
+.castle[data-faction="Karui"], .halo[data-faction="Karui"] { --f: var(--karui); }
 
 .castle.dim { opacity: 0.16; }
 .castle.front {
@@ -743,7 +757,7 @@ button, input { font: inherit; color: inherit; }
   display: block;
   height: 100%;
   width: calc(var(--s) * 1%);
-  background: #e6c98a;
+  background: var(--sc, #e6c98a);
 }
 
 .stats {
