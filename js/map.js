@@ -64,6 +64,7 @@ const I18N = {
     hourN: "há {n} horas",
     day1: "há 1 dia",
     dayN: "há {n} dias",
+    control: "Controle do atlas",
     locale: "pt-BR"
   },
   en: {
@@ -121,6 +122,7 @@ const I18N = {
     hourN: "{n} hours ago",
     day1: "1 day ago",
     dayN: "{n} days ago",
+    control: "Control of the atlas",
     locale: "en-US"
   }
 };
@@ -203,11 +205,26 @@ function absTime(iso) {
   return new Date(iso).toLocaleString(t("locale"), { dateStyle: "short", timeStyle: "short" });
 }
 
+function touchesEnemy(c) {
+  return (c.adjacent_castle_indices || []).some((id) => {
+    const other = state.byIndex.get(id);
+    return other && other.faction !== c.faction;
+  });
+}
+
 function onFront(c) {
   return (c.adjacent_castle_indices || []).some((id) => {
     const other = state.byIndex.get(id);
     return other && other.faction !== c.faction && visibleFaction(other);
   });
+}
+
+function compactNum(n) {
+  const v = n || 0;
+  if (v < 1000) return v.toLocaleString(t("locale"));
+  const k = v / 1000;
+  const text = k >= 100 ? String(Math.round(k)) : (Math.round(k * 10) / 10).toFixed(1).replace(/\.0$/, "");
+  return text + "K";
 }
 
 function underAttack(c) {
@@ -468,22 +485,34 @@ function renderZones() {
 
 function renderLegend() {
   const total = state.castles.length || 1;
-  const counts = new Map();
-  const commanders = new Map();
+  const buckets = new Map();
   for (const c of state.castles) {
-    counts.set(c.faction, (counts.get(c.faction) || 0) + 1);
-    commanders.set(c.faction, (commanders.get(c.faction) || 0) + (c.commanders || 0));
+    let row = buckets.get(c.faction);
+    if (!row) {
+      row = { n: 0, commanders: 0, strength: 0, front: 0, accounts: new Set() };
+      buckets.set(c.faction, row);
+    }
+    row.n += 1;
+    row.commanders += c.commanders || 0;
+    row.strength += c.relative_strength || 0;
+    if (touchesEnemy(c)) row.front += 1;
+    if (c.account) row.accounts.add(c.account);
   }
-  const names = ORDER.filter((name) => counts.has(name)).concat([...counts.keys()].filter((name) => !ORDER.includes(name)));
+  const names = ORDER.filter((name) => buckets.has(name)).concat([...buckets.keys()].filter((name) => !ORDER.includes(name)));
+  const romans = ["I", "II", "III", "IV", "V"];
+  const rankOf = new Map([...names].sort((a, b) => buckets.get(b).n - buckets.get(a).n).map((name, i) => [name, romans[i] || String(i + 1)]));
   legend.innerHTML = names.map((name) => {
-    const n = counts.get(name);
-    const pct = Math.round((n / total) * 100);
-    const cmd = (commanders.get(name) || 0).toLocaleString(t("locale"));
+    const row = buckets.get(name);
+    const pct = Math.round((row.n / total) * 100);
+    const avg = row.n ? Math.round(row.strength / row.n * 100) : 0;
     const on = state.factionsOn.has(name);
     const info = factionOf(name);
     const eye = on ? "fa-eye" : "fa-eye-slash";
-    return `<div class="chip${on ? "" : " off"}" data-faction="${esc(name)}" role="button" tabindex="0" style="--f:${info.color}"><img src="${info.art}" alt="" style="object-position:${info.face}"><span class="chip-copy"><b>${esc(name)}</b><small>${esc(info.stronghold)}</small><em>${n} ${t("castles")} · ${pct}%</em><em>${cmd} ${t("commanders").toLowerCase()}</em></span><button type="button" class="eye" data-eye="${esc(name)}" aria-pressed="${on}" aria-label="${on ? t("hideMap") : t("showMap")}"><i class="fa-solid ${eye}" aria-hidden="true"></i></button></div>`;
-  }).join("") + `<p class="key"><span><i></i>${esc(t("border"))}</span><span><i class="front"></i>${esc(t("frontLine"))}</span><span><b class="atk"></b>${esc(t("underAttack"))}</span></p><p class="league">${esc(t("league"))}</p>`;
+    return `<div class="chip${on ? "" : " off"}" data-faction="${esc(name)}" role="button" tabindex="0" style="--f:${info.color}"><img src="${info.art}" alt="" style="object-position:${info.face}"><span class="chip-copy"><span class="chip-name"><i class="rank">${rankOf.get(name)}</i><b>${esc(name)}</b></span><small>${esc(info.stronghold)}</small><span class="chip-power"><strong>${row.n}</strong><i class="fa-solid fa-chess-rook" aria-hidden="true"></i><em>${pct}%</em></span></span><span class="chip-stats"><span title="${esc(t("commanders"))}"><i class="fa-solid fa-users" aria-hidden="true"></i>${compactNum(row.commanders)}</span><span title="${esc(t("avgStrength"))}"><i class="fa-solid fa-bolt" aria-hidden="true"></i>${avg}%</span><span title="${esc(t("frontLine"))}"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i>${row.front}</span><span title="${esc(t("tabLords"))}"><i class="fa-solid fa-crown" aria-hidden="true"></i>${row.accounts.size}</span></span><button type="button" class="eye" data-eye="${esc(name)}" aria-pressed="${on}" aria-label="${on ? t("hideMap") : t("showMap")}"><i class="fa-solid ${eye}" aria-hidden="true"></i></button></div>`;
+  }).join("") + `<div class="atlas"><span>${esc(t("control"))}</span><span class="atlas-bar">${names.map((name) => {
+    const pct = buckets.get(name).n / total * 100;
+    return `<i style="width:${pct}%;background:${factionOf(name).color}" title="${esc(name)} ${Math.round(pct)}%"></i>`;
+  }).join("")}</span></div><p class="key"><span><i></i>${esc(t("border"))}</span><span><i class="front"></i>${esc(t("frontLine"))}</span><span><b class="atk"></b>${esc(t("underAttack"))}</span></p><p class="league">${esc(t("league"))}</p>`;
 }
 
 function openFaction(name) {
@@ -552,7 +581,7 @@ function renderFaction(name) {
     <p class="label">${t("latest")}</p>
     <button type="button" class="pick" data-goto="${latest.index}"><b>#${latest.index}</b><span>${esc(relTime(latest.captured))} · ${esc(latest.account)}</span></button>
   `;
-  const lordsPane = `<ul class="holders">${lords.map((row) => `<li><b>${esc(row.account)}</b><span>${row.castles} ${row.castles === 1 ? t("castleOne") : t("castles")} · ${row.commanders.toLocaleString(t("locale"))}</span></li>`).join("")}</ul>`;
+  const lordsPane = `<div class="troops">${lords.map((row) => `<div class="pick troop"><b>${row.castles}</b><span>${esc(row.account)}</span><em>${row.commanders.toLocaleString(t("locale"))}</em></div>`).join("")}</div>`;
   const troopsPane = `<div class="troops">${troops.map((c) => `<button type="button" class="pick troop" data-goto="${c.index}"><b>#${c.index}</b><span>${esc(c.account)}</span><em>${(c.commanders || 0).toLocaleString(t("locale"))}</em></button>`).join("")}</div>`;
   sheet.innerHTML = `
     <header class="hero">
@@ -811,6 +840,7 @@ map.addEventListener("pointerleave", () => {
 });
 
 map.addEventListener("wheel", (e) => {
+  if (e.target.closest("#faction-modal, #card, #legend")) return;
   e.preventDefault();
   const rect = map.getBoundingClientRect();
   const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
