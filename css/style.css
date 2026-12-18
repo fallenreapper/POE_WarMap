@@ -95,6 +95,29 @@ button, input { font: inherit; color: inherit; }
   stroke-width: 2.4;
   stroke-dasharray: 8 5;
 }
+#map.hex #grid { display: none; }
+#zones .hex {
+  stroke: var(--c, #d5dbe3);
+  stroke-width: 1.2;
+  stroke-opacity: 0.42;
+  fill-opacity: 0.4;
+  vector-effect: non-scaling-stroke;
+}
+#zones .hex-rim, #zones .hex-front {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#zones .hex-rim {
+  stroke: var(--c, #d5dbe3);
+  stroke-width: 2.2;
+  opacity: 0.95;
+}
+#zones .hex-front {
+  stroke: #f4f0e6;
+  stroke-width: 2.6;
+}
 
 #grid line {
   stroke: rgba(232, 238, 246, 0.045);
@@ -300,7 +323,7 @@ button, input { font: inherit; color: inherit; }
   font-variant-numeric: tabular-nums;
 }
 
-#reload, .controls button, .chip, .neighbors button, .copy {
+#reload, .controls button, .shape button, .chip, .neighbors button, .copy {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -313,7 +336,7 @@ button, input { font: inherit; color: inherit; }
   backdrop-filter: blur(10px);
 }
 
-#reload:hover, .controls button:hover, .chip:hover, .neighbors button:hover, .copy:hover {
+#reload:hover, .controls button:hover, .shape button:hover, .chip:hover, .neighbors button:hover, .copy:hover {
   border-color: #46556a;
 }
 
@@ -816,7 +839,24 @@ button, input { font: inherit; color: inherit; }
   line-height: 1;
 }
 
-.controls svg { width: 16px; height: 16px; display: block; margin: 0 auto; }
+.controls svg, .shape svg { width: 16px; height: 16px; display: block; margin: 0 auto; }
+
+.shape {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.shape button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+.shape button.on {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: rgba(212, 176, 114, 0.16);
+}
 
 #tip {
   position: fixed;

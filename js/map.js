@@ -65,6 +65,9 @@ const I18N = {
     day1: "há 1 dia",
     dayN: "há {n} dias",
     control: "Controle do atlas",
+    shape: "Forma do território",
+    circles: "Círculos",
+    hexes: "Hexágonos",
     locale: "pt-BR"
   },
   en: {
@@ -123,6 +126,9 @@ const I18N = {
     day1: "1 day ago",
     dayN: "{n} days ago",
     control: "Control of the atlas",
+    shape: "Territory shape",
+    circles: "Circles",
+    hexes: "Hexes",
     locale: "en-US"
   }
 };
@@ -171,7 +177,8 @@ const state = {
   faction: null,
   factionTab: "faction",
   drag: null,
-  loaded: false
+  loaded: false,
+  shape: localStorage.getItem("poe-shape") === "hex" ? "hex" : "blob"
 };
 
 function clamp(n, a, b) {
@@ -445,6 +452,11 @@ function edgeMate(castle, mx, my, radius) {
 }
 
 function renderZones() {
+  if (state.shape === "hex") renderHexZones();
+  else renderBlobZones();
+}
+
+function renderBlobZones() {
   const fills = [];
   const inners = [];
   const rims = [];
@@ -481,6 +493,83 @@ function renderZones() {
   zones.setAttribute("width", state.worldW);
   zones.setAttribute("height", state.worldH);
   zones.innerHTML = fills.join("") + inners.join("") + rims.join("") + fronts.join("");
+}
+
+function renderHexZones() {
+  const size = 34;
+  const width = Math.sqrt(3) * size;
+  const height = size * 1.5;
+  const visible = state.castles.filter(visibleFaction);
+  const radii = new Map(visible.map((c) => [c.index, zoneRadius(c)]));
+  const queryOn = state.query.trim().length > 0;
+  const cells = new Map();
+  const r0 = Math.floor(-size / height) - 1;
+  const r1 = Math.ceil((state.worldH + size) / height) + 1;
+  for (let r = r0; r <= r1; r++) {
+    const q0 = Math.floor(-size / width - r / 2) - 1;
+    const q1 = Math.ceil((state.worldW + size) / width - r / 2) + 1;
+    for (let q = q0; q <= q1; q++) {
+      const cx = width * (q + r / 2);
+      const cy = height * r;
+      let owner = null;
+      let best = Infinity;
+      for (const castle of visible) {
+        const d = Math.hypot(cx - castle.pos.x, cy - castle.pos.y);
+        if (d < best) {
+          best = d;
+          owner = castle;
+        }
+      }
+      if (!owner || best > radii.get(owner.index)) continue;
+      const pts = [];
+      for (let i = 0; i < 6; i++) {
+        const a = Math.PI / 3 * i - Math.PI / 2;
+        pts.push({ x: cx + size * Math.cos(a), y: cy + size * Math.sin(a) });
+      }
+      cells.set(q + "," + r, {
+        q, r, cx, cy, pts,
+        faction: owner.faction,
+        color: colorOf(owner.faction),
+        dim: queryOn && !queryMatch(owner)
+      });
+    }
+  }
+  const dirs = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+  const fills = [];
+  const rims = [];
+  const fronts = [];
+  const reach = size * 1.05;
+  for (const cell of cells.values()) {
+    fills.push(`<polygon class="hex${cell.dim ? " dim" : ""}" points="${cell.pts.map((p) => p.x.toFixed(1) + "," + p.y.toFixed(1)).join(" ")}" fill="${cell.color}" style="--c:${cell.color}"></polygon>`);
+    const mates = [];
+    for (const [dq, dr] of dirs) {
+      const mate = cells.get((cell.q + dq) + "," + (cell.r + dr));
+      if (mate) mates.push(mate);
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = cell.pts[i];
+      const b = cell.pts[(i + 1) % 6];
+      const mx = (a.x + b.x) / 2;
+      const my = (a.y + b.y) / 2;
+      let mate = null;
+      let bestD = reach;
+      for (const other of mates) {
+        const d = Math.hypot(mx - other.cx, my - other.cy);
+        if (d < bestD) {
+          bestD = d;
+          mate = other;
+        }
+      }
+      if (mate && mate.faction === cell.faction) continue;
+      if (mate && (cell.q < mate.q || (cell.q === mate.q && cell.r < mate.r))) continue;
+      const edgeDim = cell.dim && (!mate || mate.dim) ? " dim" : "";
+      const bucket = mate ? fronts : rims;
+      bucket.push(`<line class="${mate ? "hex-front" : "hex-rim"}${edgeDim}" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" style="--c:${cell.color}"></line>`);
+    }
+  }
+  zones.setAttribute("width", state.worldW);
+  zones.setAttribute("height", state.worldH);
+  zones.innerHTML = fills.join("") + rims.join("") + fronts.join("");
 }
 
 function renderLegend() {
@@ -1016,6 +1105,7 @@ function applyI18n() {
   for (const btn of document.querySelectorAll(".lang button")) {
     btn.classList.toggle("on", btn.dataset.lang === lang);
   }
+  syncShape();
   if (!state.loaded) statusEl.textContent = t("loading");
   else {
     renderLegend();
@@ -1033,6 +1123,27 @@ document.querySelector(".lang").addEventListener("click", (e) => {
   if (!btn || btn.dataset.lang === lang) return;
   lang = btn.dataset.lang;
   applyI18n();
+});
+
+function syncShape() {
+  map.classList.toggle("hex", state.shape === "hex");
+  const group = document.querySelector(".shape");
+  group.setAttribute("aria-label", t("shape"));
+  for (const btn of group.querySelectorAll("button")) {
+    const on = btn.dataset.shape === state.shape;
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.title = t(btn.dataset.shape === "hex" ? "hexes" : "circles");
+  }
+  try { localStorage.setItem("poe-shape", state.shape); } catch (err) {}
+}
+
+document.querySelector(".shape").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-shape]");
+  if (!btn || btn.dataset.shape === state.shape) return;
+  state.shape = btn.dataset.shape;
+  syncShape();
+  if (state.loaded) renderZones();
 });
 
 applyI18n();
