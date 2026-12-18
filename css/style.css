@@ -142,11 +142,13 @@ button, input { font: inherit; color: inherit; }
 .castle::before {
   content: "";
   position: absolute;
-  inset: -5px;
+  inset: -12px;
   border-radius: 50%;
-  background: conic-gradient(var(--f) calc(var(--s) * 1%), rgba(255, 255, 255, 0.08) 0);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  background: conic-gradient(#e6c98a calc(var(--s) * 1%), #2a261c 0);
+  box-shadow: 0 0 0 2px #14120e;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));
+  pointer-events: none;
 }
 
 .castle .id {
@@ -463,9 +465,9 @@ button, input { font: inherit; color: inherit; }
 .copy { padding: 4px 8px; font-size: 12px; border-radius: 8px; }
 
 .bar {
-  height: 6px;
+  height: 10px;
   margin-top: 6px;
-  background: #243041;
+  background: #2a261c;
   border-radius: 99px;
   overflow: hidden;
 }
@@ -474,7 +476,7 @@ button, input { font: inherit; color: inherit; }
   display: block;
   height: 100%;
   width: calc(var(--s) * 1%);
-  background: var(--f);
+  background: #e6c98a;
 }
 
 .stats {

@@ -431,14 +431,19 @@ function renderZones() {
 function renderLegend() {
   const total = state.castles.length || 1;
   const counts = new Map();
-  for (const c of state.castles) counts.set(c.faction, (counts.get(c.faction) || 0) + 1);
+  const commanders = new Map();
+  for (const c of state.castles) {
+    counts.set(c.faction, (counts.get(c.faction) || 0) + 1);
+    commanders.set(c.faction, (commanders.get(c.faction) || 0) + (c.commanders || 0));
+  }
   const names = ORDER.filter((name) => counts.has(name)).concat([...counts.keys()].filter((name) => !ORDER.includes(name)));
   legend.innerHTML = names.map((name) => {
     const n = counts.get(name);
     const pct = Math.round((n / total) * 100);
+    const cmd = (commanders.get(name) || 0).toLocaleString(t("locale"));
     const on = state.factionsOn.has(name);
     const info = factionOf(name);
-    return `<button type="button" class="chip${on ? "" : " off"}" data-faction="${esc(name)}" aria-pressed="${on}" style="--f:${info.color}"><img src="${info.art}" alt="" style="object-position:${info.face}"><span class="chip-copy"><b>${esc(name)}</b><small>${esc(info.stronghold)}</small><em>${n} ${t("castles")} · ${pct}%</em></span></button>`;
+    return `<button type="button" class="chip${on ? "" : " off"}" data-faction="${esc(name)}" aria-pressed="${on}" style="--f:${info.color}"><img src="${info.art}" alt="" style="object-position:${info.face}"><span class="chip-copy"><b>${esc(name)}</b><small>${esc(info.stronghold)}</small><em>${n} ${t("castles")} · ${pct}%</em><em>${cmd} ${t("commanders").toLowerCase()}</em></span></button>`;
   }).join("") + `<p class="key"><span><i></i>${esc(t("border"))}</span><span><i class="front"></i>${esc(t("frontLine"))}</span></p><p class="league">${esc(t("league"))}</p>`;
 }
 
