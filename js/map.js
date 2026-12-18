@@ -23,11 +23,13 @@ const I18N = {
     hint: "Arraste para mover · scroll para zoom",
     block: "bloco",
     castles: "castelos",
+    castleOne: "castelo",
     updated: "atualizado",
     now: "agora",
     league: "Cada castelo aumenta a raridade da facção e abre os Hunting Grounds. Facções menores recebem mais.",
     border: "Fronteira do território",
     frontLine: "Linha de frente",
+    underAttack: "Sob ataque",
     castle: "Castelo",
     close: "Fechar",
     account: "Conta",
@@ -43,6 +45,16 @@ const I18N = {
     empty: "A API não retornou castelos.",
     copyFail: "Não foi possível copiar.",
     lang: "Idioma",
+    showMap: "Mostrar no mapa",
+    hideMap: "Esconder no mapa",
+    avgStrength: "Força média",
+    avgCommanders: "Média por castelo",
+    frontCastles: "Na linha de frente",
+    holders: "Contas",
+    pressure: "Pressão na fronteira",
+    strongest: "Castelo mais forte",
+    latest: "Captura mais recente",
+    contacts: "contatos",
     min1: "há 1 minuto",
     minN: "há {n} minutos",
     hour1: "há 1 hora",
@@ -65,11 +77,13 @@ const I18N = {
     hint: "Drag to pan · scroll to zoom",
     block: "block",
     castles: "castles",
+    castleOne: "castle",
     updated: "updated",
     now: "just now",
     league: "Each castle raises that faction's item rarity and opens the Hunting Grounds. Smaller factions gain more.",
     border: "Territory border",
     frontLine: "Front line",
+    underAttack: "Under attack",
     castle: "Castle",
     close: "Close",
     account: "Account",
@@ -85,6 +99,16 @@ const I18N = {
     empty: "The API returned no castles.",
     copyFail: "Could not copy.",
     lang: "Language",
+    showMap: "Show on map",
+    hideMap: "Hide on map",
+    avgStrength: "Average strength",
+    avgCommanders: "Average per castle",
+    frontCastles: "On the front line",
+    holders: "Accounts",
+    pressure: "Border pressure",
+    strongest: "Strongest castle",
+    latest: "Latest capture",
+    contacts: "contacts",
     min1: "1 minute ago",
     minN: "{n} minutes ago",
     hour1: "1 hour ago",
@@ -136,6 +160,7 @@ const state = {
   factionsOn: new Set(ORDER),
   query: "",
   selected: null,
+  faction: null,
   drag: null,
   loaded: false
 };
@@ -176,6 +201,10 @@ function onFront(c) {
     const other = state.byIndex.get(id);
     return other && other.faction !== c.faction && visibleFaction(other);
   });
+}
+
+function underAttack(c) {
+  return Object.values(c.flags || {}).some(Boolean);
 }
 
 function pinSize(commanders) {
@@ -255,6 +284,7 @@ function ingest(json, initial) {
     renderCard(state.byIndex.get(state.selected));
     markSelected();
   }
+  if (state.faction) renderFaction(state.faction);
   statusEl.hidden = true;
 }
 
@@ -286,8 +316,9 @@ function renderMap() {
     const strength = Math.round((c.relative_strength || 0) * 100);
     const info = factionOf(c.faction);
     const front = shown && onFront(c);
+    const attack = underAttack(c);
     nodeHtml.push(
-      `<button type="button" class="castle${shown ? "" : " off"}${dim ? " dim" : ""}${front ? " front" : ""}" data-index="${c.index}" data-faction="${esc(c.faction)}" style="left:${c.pos.x}px;top:${c.pos.y}px;--d:${size}px;--s:${strength};--art:url('${info.art}');--face:${info.face}" aria-label="${t("castle")} ${c.index}, ${esc(c.faction)}, ${esc(c.account)}"><span class="id">${c.index}</span></button>`
+      `<button type="button" class="castle${shown ? "" : " off"}${dim ? " dim" : ""}${front ? " front" : ""}${attack ? " attack" : ""}" data-index="${c.index}" data-faction="${esc(c.faction)}" style="left:${c.pos.x}px;top:${c.pos.y}px;--d:${size}px;--s:${strength};--art:url('${info.art}');--face:${info.face}" aria-label="${t("castle")} ${c.index}, ${esc(c.faction)}, ${esc(c.account)}${attack ? ", " + t("underAttack") : ""}"><span class="id">${c.index}</span>${attack ? `<i class="fa-solid fa-flag attack-flag" aria-hidden="true"></i>` : ""}</button>`
     );
   }
   nodes.innerHTML = nodeHtml.join("");
@@ -443,8 +474,85 @@ function renderLegend() {
     const cmd = (commanders.get(name) || 0).toLocaleString(t("locale"));
     const on = state.factionsOn.has(name);
     const info = factionOf(name);
-    return `<button type="button" class="chip${on ? "" : " off"}" data-faction="${esc(name)}" aria-pressed="${on}" style="--f:${info.color}"><img src="${info.art}" alt="" style="object-position:${info.face}"><span class="chip-copy"><b>${esc(name)}</b><small>${esc(info.stronghold)}</small><em>${n} ${t("castles")} · ${pct}%</em><em>${cmd} ${t("commanders").toLowerCase()}</em></span></button>`;
-  }).join("") + `<p class="key"><span><i></i>${esc(t("border"))}</span><span><i class="front"></i>${esc(t("frontLine"))}</span></p><p class="league">${esc(t("league"))}</p>`;
+    const eye = on ? "fa-eye" : "fa-eye-slash";
+    return `<div class="chip${on ? "" : " off"}" data-faction="${esc(name)}" role="button" tabindex="0" style="--f:${info.color}"><img src="${info.art}" alt="" style="object-position:${info.face}"><span class="chip-copy"><b>${esc(name)}</b><small>${esc(info.stronghold)}</small><em>${n} ${t("castles")} · ${pct}%</em><em>${cmd} ${t("commanders").toLowerCase()}</em></span><button type="button" class="eye" data-eye="${esc(name)}" aria-pressed="${on}" aria-label="${on ? t("hideMap") : t("showMap")}"><i class="fa-solid ${eye}" aria-hidden="true"></i></button></div>`;
+  }).join("") + `<p class="key"><span><i></i>${esc(t("border"))}</span><span><i class="front"></i>${esc(t("frontLine"))}</span><span><b class="atk"></b>${esc(t("underAttack"))}</span></p><p class="league">${esc(t("league"))}</p>`;
+}
+
+function openFaction(name) {
+  state.faction = name;
+  renderFaction(name);
+}
+
+function closeFaction() {
+  state.faction = null;
+  document.getElementById("faction-modal").hidden = true;
+}
+
+function renderFaction(name) {
+  const modal = document.getElementById("faction-modal");
+  const sheet = modal.querySelector(".sheet");
+  const list = state.castles.filter((c) => c.faction === name);
+  if (!list.length) {
+    closeFaction();
+    return;
+  }
+  const info = factionOf(name);
+  const total = state.castles.length || 1;
+  const allCmd = state.castles.reduce((sum, c) => sum + (c.commanders || 0), 0) || 1;
+  const commanders = list.reduce((sum, c) => sum + (c.commanders || 0), 0);
+  const avgStr = Math.round(list.reduce((sum, c) => sum + (c.relative_strength || 0), 0) / list.length * 100);
+  const avgCmd = Math.round(commanders / list.length);
+  const front = list.filter(onFront);
+  const strongest = list.reduce((best, c) => (c.relative_strength || 0) > (best.relative_strength || 0) ? c : best, list[0]);
+  const latest = list.reduce((best, c) => new Date(c.captured) > new Date(best.captured) ? c : best, list[0]);
+  const holders = new Map();
+  for (const c of list) {
+    const row = holders.get(c.account) || { account: c.account, castles: 0, commanders: 0 };
+    row.castles += 1;
+    row.commanders += c.commanders || 0;
+    holders.set(c.account, row);
+  }
+  const top = [...holders.values()].sort((a, b) => b.commanders - a.commanders || b.castles - a.castles).slice(0, 5);
+  const pressure = new Map();
+  for (const c of list) {
+    for (const id of c.adjacent_castle_indices || []) {
+      const other = state.byIndex.get(id);
+      if (!other || other.faction === name) continue;
+      pressure.set(other.faction, (pressure.get(other.faction) || 0) + 1);
+    }
+  }
+  const foes = [...pressure.entries()].sort((a, b) => b[1] - a[1]);
+  modal.hidden = false;
+  modal.style.setProperty("--f", info.color);
+  sheet.innerHTML = `
+    <header class="hero">
+      <img src="${info.art}" alt="" style="object-position:${info.face}">
+      <div>
+        <p class="kicker">${list.length} ${t("castles")} · ${Math.round(list.length / total * 100)}%</p>
+        <h2>${esc(name)}</h2>
+        <p class="hold">${esc(info.stronghold)}</p>
+      </div>
+      <button class="x" type="button" data-close-faction aria-label="${t("close")}">×</button>
+    </header>
+    <div class="stats">
+      <div class="stat"><span class="label">${t("commanders")}</span><b>${commanders.toLocaleString(t("locale"))}</b><small>${Math.round(commanders / allCmd * 100)}%</small></div>
+      <div class="stat"><span class="label">${t("avgCommanders")}</span><b>${avgCmd.toLocaleString(t("locale"))}</b></div>
+      <div class="stat"><span class="label">${t("avgStrength")}</span><b>${avgStr}%</b><div class="bar"><i style="--s:${avgStr}"></i></div></div>
+      <div class="stat"><span class="label">${t("frontCastles")}</span><b>${front.length}</b><small>${Math.round(front.length / list.length * 100)}%</small></div>
+    </div>
+    <p class="label">${t("pressure")}</p>
+    <div class="pressure">${foes.map(([foe, n]) => {
+      const near = factionOf(foe);
+      return `<span style="--f:${near.color}"><b>${esc(foe)}</b><em>${n} ${t("contacts")}</em></span>`;
+    }).join("") || "—"}</div>
+    <p class="label">${t("strongest")}</p>
+    <button type="button" class="pick" data-goto="${strongest.index}"><b>#${strongest.index}</b><span>${Math.round((strongest.relative_strength || 0) * 100)}% · ${strongest.commanders.toLocaleString(t("locale"))} ${t("commanders").toLowerCase()}</span></button>
+    <p class="label">${t("latest")}</p>
+    <button type="button" class="pick" data-goto="${latest.index}"><b>#${latest.index}</b><span>${esc(relTime(latest.captured))} · ${esc(latest.account)}</span></button>
+    <p class="label">${t("holders")}</p>
+    <ul class="holders">${top.map((row) => `<li><b>${esc(row.account)}</b><span>${row.castles} ${row.castles === 1 ? t("castleOne") : t("castles")} · ${row.commanders.toLocaleString(t("locale"))}</span></li>`).join("")}</ul>
+  `;
 }
 
 function renderMeta() {
@@ -486,6 +594,7 @@ function renderCard(c) {
       <button class="x" type="button" data-close aria-label="${t("close")}">×</button>
     </header>
     ${front ? `<p class="frontline">${esc(t("frontLine"))}</p>` : ""}
+    ${underAttack(c) ? `<p class="under-attack"><i class="fa-solid fa-flag" aria-hidden="true"></i> ${esc(t("underAttack"))}</p>` : ""}
     ${flags.length ? `<p class="flags">${flags.map(esc).join(" · ")}</p>` : ""}
     <p class="row account"><span><span class="label">${t("account")}</span><strong>${esc(c.account)}</strong></span><button class="copy" type="button" data-copy>${t("copy")}</button></p>
     <p class="row"><span class="label">${t("captured")}</span>${esc(when)} · ${esc(absTime(c.captured))}</p>
@@ -588,6 +697,13 @@ function drawMini() {
     ctx.beginPath();
     ctx.arc(c.pos.x * sx, c.pos.y * sy, 2.1, 0, Math.PI * 2);
     ctx.fill();
+    if (underAttack(c)) {
+      ctx.strokeStyle = "#e23b3b";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(c.pos.x * sx, c.pos.y * sy, 4.2, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   }
   const x0 = -state.tx / state.scale;
   const y0 = -state.ty / state.scale;
@@ -603,7 +719,8 @@ function showTip(btn) {
   const info = factionOf(c.faction);
   tip.style.setProperty("--f", info.color);
   const front = onFront(c) ? ` · ${esc(t("frontLine"))}` : "";
-  tip.innerHTML = `<img src="${info.art}" alt="" style="object-position:${info.face}"><div><b>#${c.index} <em>${esc(c.faction)}</em></b><span class="hold">${esc(info.stronghold)}</span><br>${esc(c.account)}<br>${strength}% · ${c.commanders.toLocaleString(t("locale"))} ${t("commanders").toLowerCase()}${front}</div>`;
+  const attack = underAttack(c) ? ` · ${esc(t("underAttack"))}` : "";
+  tip.innerHTML = `<img src="${info.art}" alt="" style="object-position:${info.face}"><div><b>#${c.index} <em>${esc(c.faction)}</em></b><span class="hold">${esc(info.stronghold)}</span><br>${esc(c.account)}<br>${strength}% · ${c.commanders.toLocaleString(t("locale"))} ${t("commanders").toLowerCase()}${front}${attack}</div>`;
   const rect = btn.getBoundingClientRect();
   tip.hidden = false;
   tip.style.left = rect.left + rect.width / 2 + "px";
@@ -632,7 +749,7 @@ function pointToBlock(clientX, clientY) {
 
 map.addEventListener("pointerdown", (e) => {
   if (e.button !== 0) return;
-  if (e.target.closest(".side, .top, #card, .dock, #status")) return;
+  if (e.target.closest(".side, .top, #card, .dock, #status, #faction-modal")) return;
   state.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: state.tx, ty: state.ty, moved: false };
 });
 
@@ -688,7 +805,7 @@ map.addEventListener("click", (e) => {
     state.suppressClick = false;
     return;
   }
-  if (e.target.closest(".side, .top, #card, .dock")) return;
+  if (e.target.closest(".side, .top, #card, .dock, #faction-modal")) return;
   const btn = e.target.closest(".castle");
   if (!btn || btn.classList.contains("off")) {
     clearSelection();
@@ -698,7 +815,7 @@ map.addEventListener("click", (e) => {
 });
 
 map.addEventListener("dblclick", (e) => {
-  if (e.target.closest(".side, .top, #card, .dock, .castle")) return;
+  if (e.target.closest(".side, .top, #card, .dock, .castle, #faction-modal")) return;
   const rect = map.getBoundingClientRect();
   zoomAt(e.clientX - rect.left, e.clientY - rect.top, state.scale * 1.6);
 });
@@ -713,14 +830,42 @@ nodes.addEventListener("pointerout", (e) => {
   if (e.target.closest(".castle")) hideTip();
 });
 
-legend.addEventListener("click", (e) => {
-  const chip = e.target.closest(".chip");
-  if (!chip) return;
-  const name = chip.dataset.faction;
+function toggleFaction(name) {
   if (state.factionsOn.has(name)) state.factionsOn.delete(name);
   else state.factionsOn.add(name);
   renderMap();
   renderLegend();
+}
+
+legend.addEventListener("click", (e) => {
+  const eye = e.target.closest("[data-eye]");
+  if (eye) {
+    toggleFaction(eye.dataset.eye);
+    return;
+  }
+  const chip = e.target.closest(".chip");
+  if (!chip) return;
+  openFaction(chip.dataset.faction);
+});
+
+legend.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  if (e.target.closest("[data-eye]")) return;
+  const chip = e.target.closest(".chip");
+  if (!chip) return;
+  e.preventDefault();
+  openFaction(chip.dataset.faction);
+});
+
+document.getElementById("faction-modal").addEventListener("click", (e) => {
+  if (e.target.closest("[data-close-faction]")) {
+    closeFaction();
+    return;
+  }
+  const goto = e.target.closest("[data-goto]");
+  if (!goto) return;
+  closeFaction();
+  select(Number(goto.dataset.goto), { zoom: true });
 });
 
 card.addEventListener("click", async (e) => {
@@ -784,7 +929,10 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "+" || e.key === "=") zoomAt(map.clientWidth / 2, map.clientHeight / 2, state.scale * 1.2);
   else if (e.key === "-" || e.key === "_") zoomAt(map.clientWidth / 2, map.clientHeight / 2, state.scale / 1.2);
   else if (e.key === "0") fit(state.castles);
-  else if (e.key === "Escape") clearSelection();
+  else if (e.key === "Escape") {
+    if (state.faction) closeFaction();
+    else clearSelection();
+  }
   else if (e.key === "ArrowLeft") { state.tx += step; apply(); }
   else if (e.key === "ArrowRight") { state.tx -= step; apply(); }
   else if (e.key === "ArrowUp") { state.ty += step; apply(); }
@@ -820,6 +968,7 @@ function applyI18n() {
     renderMeta();
     renderMap();
     if (state.selected != null && state.byIndex.has(state.selected)) renderCard(state.byIndex.get(state.selected));
+    if (state.faction) renderFaction(state.faction);
     if (!state.drag) readout.textContent = t("hint");
   }
   try { localStorage.setItem("poe-lang", lang); } catch (err) {}

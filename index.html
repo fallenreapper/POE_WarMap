@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Castelos — Conquerors of Wraeclast</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -38,6 +39,11 @@
     </div>
 
     <aside id="card" hidden></aside>
+
+    <div id="faction-modal" hidden>
+      <button type="button" class="back" data-close-faction></button>
+      <div class="sheet" role="dialog" aria-modal="true"></div>
+    </div>
 
     <div id="readout">Arraste para mover · scroll para zoom</div>
 
